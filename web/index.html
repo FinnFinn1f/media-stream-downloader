@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="Paste a link and download video or audio, powered by yt-dlp. 输入网址即可下载视频或音频。">
+  <title>流媒体下载器 · Media Downloader</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img class="logo" src="/icons/icon-192.png" alt="">
+    <div class="titles">
+      <h1 data-i18n="app.title"></h1>
+      <p class="tagline" data-i18n="app.tagline"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language / 语言">
+      <button type="button" data-lang="zh">中</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <main>
+    <section class="card">
+      <textarea id="urls" rows="3" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false"
+        data-i18n-ph="web.url_placeholder"></textarea>
+      <div class="actions">
+        <button type="button" id="paste" class="btn" data-i18n="act.paste"></button>
+        <button type="button" id="start" class="btn primary" data-i18n="act.start"></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="field">
+        <span class="label" data-i18n="opt.mode"></span>
+        <div class="seg" id="mode">
+          <button type="button" data-value="video" data-i18n="opt.video"></button>
+          <button type="button" data-value="audio" data-i18n="opt.audio"></button>
+        </div>
+      </div>
+      <div class="field" id="quality-field">
+        <label class="label" for="quality" data-i18n="opt.quality"></label>
+        <select id="quality"></select>
+      </div>
+      <div class="field hidden" id="format-field">
+        <label class="label" for="format" data-i18n="opt.format"></label>
+        <select id="format"></select>
+        <select id="bitrate" class="bitrate"></select>
+      </div>
+      <div class="field">
+        <label class="label" for="subfolder" data-i18n="web.subfolder"></label>
+        <input id="subfolder" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <label class="check">
+        <input type="checkbox" id="playlist">
+        <span data-i18n="opt.playlist"></span>
+      </label>
+      <div class="field">
+        <label class="label" for="browser" data-i18n="opt.browser"></label>
+        <select id="browser"></select>
+      </div>
+      <p class="hint" data-i18n="opt.browser.hint"></p>
+      <p class="hint" id="save-path"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="web.tasks"></h2>
+        <button type="button" id="clear" class="btn small" data-i18n="web.clear_finished"></button>
+      </div>
+      <ul id="jobs" class="list"></ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="web.files"></h2>
+        <button type="button" id="refresh" class="btn small" data-i18n="web.refresh"></button>
+      </div>
+      <ul id="files" class="list"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <div id="env-note"></div>
+    <p class="hint" data-i18n="app.rights"></p>
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <div id="gate" class="gate" hidden>
+    <form id="token-form" class="card">
+      <h2 data-i18n="web.token_title"></h2>
+      <p class="hint" data-i18n="web.token_hint"></p>
+      <div class="actions">
+        <input id="token-input" type="text" autocomplete="off" required data-i18n-ph="web.token_placeholder">
+        <button type="submit" class="btn primary" data-i18n="web.connect"></button>
+      </div>
+      <p class="hint error-color" id="token-error" hidden data-i18n="web.token_bad"></p>
+    </form>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,3 +1,5 @@
 # 批处理文件必须保持 CRLF，否则 cmd 在部分语法下会出错
 *.bat text eol=crlf
+# Shell 脚本必须是 LF，否则 Termux / Linux 无法执行
+*.sh text eol=lf
 *.py text eol=lf
