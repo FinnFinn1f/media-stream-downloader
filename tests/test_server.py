@@ -98,7 +98,11 @@ class ServerTest(ServerTestCase):
         self.assertEqual(status, 200)
         self.assertTrue(headers["Content-Type"].startswith("text/html"))
         self.assertIn(b"<textarea", body)
-        for path in ("/style.css", "/app.js", "/manifest.json", "/sw.js", "/icons/icon-192.png", "/icons/icon-512.png"):
+        # 访问码区分大小写：iPhone 的键盘不能把首字母自动大写
+        self.assertRegex(body.decode("utf-8"), r'id="token-input"[^>]*autocapitalize="off"')
+        self.assertIn(b'rel="apple-touch-icon" href="/icons/apple-touch-icon.png"', body)
+        for path in ("/style.css", "/app.js", "/manifest.json", "/sw.js", "/icons/icon-192.png", "/icons/icon-512.png",
+                     "/icons/apple-touch-icon.png"):
             with self.subTest(path=path):
                 self.assertEqual(request("GET", self.base + path)[0], 200)
 

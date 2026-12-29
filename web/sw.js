@@ -1,6 +1,6 @@
 // 缓存网页外壳：网络优先，连不上服务时回退到缓存。
 // 修改 index.html / style.css / app.js 后请把 VERSION 加一，否则手机上可能继续用旧界面。
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = ['/', '/style.css', '/app.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

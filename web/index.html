@@ -7,7 +7,8 @@
   <meta name="description" content="Paste a link and download video or audio, powered by yt-dlp. 输入网址即可下载视频或音频。">
   <title>流媒体下载器 · Media Downloader</title>
   <link rel="icon" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Downloader">
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -97,7 +98,8 @@
       <h2 data-i18n="web.token_title"></h2>
       <p class="hint" data-i18n="web.token_hint"></p>
       <div class="actions">
-        <input id="token-input" type="text" autocomplete="off" required data-i18n-ph="web.token_placeholder">
+        <input id="token-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+          required data-i18n-ph="web.token_placeholder">
         <button type="submit" class="btn primary" data-i18n="web.connect"></button>
       </div>
       <p class="hint error-color" id="token-error" hidden data-i18n="web.token_bad"></p>

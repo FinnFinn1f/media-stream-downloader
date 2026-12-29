@@ -54,6 +54,17 @@ Paste a link and download video or audio. Powered by [yt-dlp](https://github.com
 
   然后在同一 Wi-Fi 下的手机浏览器里打开命令行窗口显示的“局域网访问”地址。出于安全考虑会自动生成一个访问码，地址里已经带上。文件下载到电脑上，在手机页面里点“存到本机”即可取回。
 
+### iPhone / iPad
+
+下载器本身无法在 iPhone 上运行，但可以用 iPhone 遥控电脑，并把文件存回手机：
+
+1. 在电脑上运行 `python downloader/server.py --lan`。Windows 弹出防火墙提示时请选择**允许**，否则手机连不上。
+2. 让 iPhone 连上和电脑同一个 Wi-Fi，用 **Safari** 打开命令行里显示的“局域网访问”地址（已经带着访问码）。地址很长，可以用微信、QQ 之类发到手机上再点开。
+3. 点“存到本机”，文件会保存到“文件”App 的“下载”文件夹。想把视频存进“照片”App：在“文件”里长按这个视频 → 分享 → “存储视频”。
+4. 想像 App 一样全屏使用：在 Safari 里点“分享” → “添加到主屏幕”。如果打开后再次要求输入访问码，重新输入一次即可。
+
+电脑不方便一直开着时，也可以用一台安卓手机（Termux）运行 `media-downloader --lan` 来充当下载主机。
+
 ### 安卓（Termux）
 
 桌面版的界面技术无法在安卓上运行，所以安卓使用的是网页版，由 Termux 提供运行环境。这也是在安卓上运行 yt-dlp 的通行做法。
@@ -159,6 +170,17 @@ The interface language follows your system by default; switch it in the top-righ
   ```
 
   then open the "LAN" address printed in the terminal from a phone on the same Wi-Fi. An access code is generated automatically and is already part of the address. Files land on the computer; tap "Save to this device" to copy one to your phone.
+
+### iPhone / iPad
+
+The downloader itself cannot run on an iPhone, but the iPhone can control a computer and save files back to the phone:
+
+1. On the computer run `python downloader/server.py --lan`. If Windows shows a firewall prompt, choose **Allow**, otherwise the phone cannot connect.
+2. Connect the iPhone to the same Wi-Fi and open the "LAN" address printed in the terminal (it already contains the access code) in **Safari**. The address is long; send it to the phone in a chat app and tap it there.
+3. Tap "Save to this device"; the file goes to the Downloads folder in the Files app. To put a video into Photos: in Files, long-press the video → Share → "Save Video".
+4. For a full-screen, app-like experience: in Safari tap Share → "Add to Home Screen". If it asks for the access code again when opened, enter it once more.
+
+When the computer can't stay on, an Android phone running `media-downloader --lan` in Termux can act as the download host instead.
 
 ### Android (Termux)
 

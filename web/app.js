@@ -85,6 +85,9 @@
 
   const fileUrl = (name) => '/files/' + name.split('/').map(encodeURIComponent).join('/');
 
+  // 是否以“添加到主屏幕”后的全屏模式运行：iOS 看 navigator.standalone，其他平台看 display-mode
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
   // ---------- 提示 ----------
   let noticeText = '';
 
@@ -233,6 +236,12 @@
       // <a> 链接带不了请求头，访问码只能写进网址
       link.href = fileUrl(name) + '?download=1' + (state.token ? '&token=' + encodeURIComponent(state.token) : '');
       link.textContent = t('web.save_device');
+      if (isStandalone()) {
+        // 全屏模式没有地址栏和返回按钮（主要见于 iPhone），在页内触发下载可能只剩一片空白；
+        // 交给系统浏览器打开，由它弹出正常的下载界面
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
       li.append(link);
     }
     list.append(li);
