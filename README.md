@@ -6,7 +6,13 @@
 
 ## 运行
 
-双击 `启动下载器.bat`。第一次运行会自动安装依赖（需要电脑上有 Python 3，并已加入 PATH）。
+**Windows**：双击 `启动下载器.bat`。第一次运行会自动安装依赖（需要电脑上有 Python 3，并已加入 PATH）。
+
+**macOS**：双击 `启动下载器.command`。第一次运行会在程序目录里创建独立的运行环境并安装依赖，需要一点时间；之后直接启动。
+
+- 需要先安装 Python 3：从 [python.org](https://www.python.org/downloads/macos/) 下载安装包（勾选“Add Python to PATH”），或执行 `brew install python`。
+- 运行期间弹出的终端窗口不要关，关掉它程序也会退出。
+- 如果双击时系统拒绝运行（多见于从网页下载 ZIP 解压出来的情况）：在文件上**右键 → 打开**；仍不行就在终端里执行 `xattr -d com.apple.quarantine 启动下载器.command`。
 
 也可以在命令行里运行：
 
@@ -36,13 +42,14 @@ python media_downloader.py
 **提示失败 / ERROR**
 
 - 日志里出现 `login required`、`members-only` 或只能下到低画质：把“登录信息”改成你登录了该网站的浏览器再试。
+- macOS 上读取 Chrome / Edge 的登录信息时，系统可能弹出“钥匙串访问”的确认框，请选择“允许”。
 - 有些网站（如 YouTube）需要能访问它的网络环境。
 - 受 DRM 加密保护的内容（各平台的付费 / 会员专享影剧）无法下载。
 - 网站改版后旧版 yt-dlp 会失效，运行 `pip install -U yt-dlp` 更新即可。
 
 **提示找不到可用的 ffmpeg**
 
-音频提取和高清视频的合并需要 ffmpeg 4.0 及以上。运行 `pip install imageio-ffmpeg` 即可（启动脚本默认已安装）。
+音频提取和高清视频的合并需要 ffmpeg 4.0 及以上。运行 `pip install imageio-ffmpeg` 即可（启动脚本默认已安装，Windows 和 macOS 都会自动带上对应的 ffmpeg）。
 
 ## 说明
 

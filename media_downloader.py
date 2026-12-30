@@ -63,10 +63,13 @@ ACCENT_DARK = "#1d4ed8"
 OK = "#16a34a"
 WARN = "#d97706"
 ERROR = "#dc2626"
-FONT = ("Microsoft YaHei UI", 10)
-FONT_BOLD = ("Microsoft YaHei UI", 10, "bold")
-FONT_TITLE = ("Microsoft YaHei UI", 15, "bold")
-FONT_MONO = ("Consolas", 9)
+# 界面字体：Windows 用微软雅黑 / Consolas，macOS 用苹方 / Menlo
+UI_FONT = "PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei UI"
+MONO_FONT = "Menlo" if sys.platform == "darwin" else "Consolas"
+FONT = (UI_FONT, 10)
+FONT_BOLD = (UI_FONT, 10, "bold")
+FONT_TITLE = (UI_FONT, 15, "bold")
+FONT_MONO = (MONO_FONT, 9)
 
 
 def human_size(n):

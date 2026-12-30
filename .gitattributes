@@ -1,3 +1,5 @@
 # 批处理文件必须保持 CRLF，否则 cmd 在部分语法下会出错
 *.bat text eol=crlf
+# macOS 的启动脚本必须保持 LF，否则会报 “bad interpreter”
+*.command text eol=lf
 *.py text eol=lf
