@@ -2,10 +2,11 @@
 // @name         Bilibili 视频下载（iPhone 可用）
 // @name:en      Bilibili Video Downloader (works on iPhone)
 // @namespace    https://github.com/FinnFinn1f/media-stream-downloader
-// @version      1.0.0
-// @description  在 B 站视频页加一个下载按钮：把音视频合并成一个 MP4，或只下载音频。全部在浏览器里完成，不需要电脑或服务器，可在 iPhone 的 Safari 里运行（配合 Userscripts 等脚本扩展）。请只下载你有权保存的内容。
-// @description:en Adds a download button to Bilibili video pages that muxes video and audio into one MP4, or saves audio only. Everything runs in the browser, so it works in Safari on iPhone with a userscript extension. Only download what you have the right to save.
+// @version      1.1.0
+// @description  在 B 站的视频和番剧页面加一个下载按钮：把音视频合并成一个 MP4，或只下载音频。全部在浏览器里完成，不需要电脑或服务器，可在 iPhone 的 Safari 里运行（配合 Userscripts 等脚本扩展）。请只下载你有权保存的内容。
+// @description:en Adds a download button to Bilibili video and bangumi pages that muxes video and audio into one MP4, or saves audio only. Everything runs in the browser, so it works in Safari on iPhone with a userscript extension. Only download what you have the right to save.
 // @match        https://www.bilibili.com/video/*
+// @match        https://www.bilibili.com/bangumi/play/*
 // @match        https://m.bilibili.com/video/*
 // @run-at       document-idle
 // @grant        none
@@ -15,6 +16,7 @@
 // 这是 yt-dlp 里专门针对 B 站的那一部分的纯 JavaScript 版本：
 // 取播放信息 → 下载分离的音视频流 → 合并成一个 MP4 → 交给浏览器保存。
 // 不依赖任何外部库，也不需要 ffmpeg，为的是在没有 Node、内存有限的 iPhone 上也能跑。
+// 支持普通视频（/video/BV…）和番剧、影视（/bangumi/play/ep…、ss…）。
 
 (() => {
   'use strict';
@@ -23,22 +25,28 @@
   // ---------- 文案 ----------
   const TEXT = {
     zh: {
-      button: '下载', noVideo: '这个页面里没有可下载的视频', close: '关闭', part: '分 P', quality: '画质', audio: '音频',
-      size: '约 {0}', start: '下载 MP4（合并音画）', audioOnly: '仅音频', single: '单文件 {0}',
+      button: '下载', noVideo: '这个页面里没有可下载的视频', close: '关闭', part: '分 P', episode: '选集', episodes: '正片', quality: '画质', audio: '音频',
+      size: '约 {0}', start: '下载 MP4（合并音画）', audioOnly: '仅音频', single: '单文件 {0}', previewTag: '（试看）',
       singleHint: '单文件会在新标签页打开，点“分享 → 存储到文件”即可保存。它最省内存，但画质最高只有 720P。',
+      preview: '当前账号只能看这一集的前 {0} 分钟试看。要下载完整的一集，请在 Safari 里登录有大会员的 B 站账号后刷新页面。',
       loading: '正在获取视频信息…', fetching: '正在下载{0}…', videoStream: '视频流', audioStream: '音频流',
       merging: '正在合并…', done: '已生成 {0}（{1}）', save: '保存…', longPress: '没反应？长按这里 → 下载',
       cancel: '取消', cancelled: '已取消', failed: '失败：{0}', blocked: '请求被 B 站拦截，刷新页面后再试',
+      drm: '这一集的视频流加了密，无法下载', needVip: '这一集需要大会员，请先在 Safari 里登录 B 站',
+      stalled: '网络中途卡住了，换个地址也没恢复，请稍后再试',
       large: '这个画质大约 {0}，iPhone 可能因为内存不足在最后一步闪退。建议选低一档，或改用单文件方式。仍要继续吗？',
       keepScreen: '下载期间请保持屏幕常亮。',
     },
     en: {
-      button: 'Save', noVideo: 'There is no downloadable video on this page', close: 'Close', part: 'Part', quality: 'Quality', audio: 'Audio',
-      size: '~{0}', start: 'Download MP4 (muxed)', audioOnly: 'Audio only', single: 'Single file {0}',
+      button: 'Save', noVideo: 'There is no downloadable video on this page', close: 'Close', part: 'Part', episode: 'Episode', episodes: 'Episodes', quality: 'Quality', audio: 'Audio',
+      size: '~{0}', start: 'Download MP4 (muxed)', audioOnly: 'Audio only', single: 'Single file {0}', previewTag: ' (preview)',
       singleHint: 'The single file opens in a new tab; use "Share → Save to Files" there. It uses the least memory but tops out at 720p.',
+      preview: 'The current account can only watch the first {0} minutes of this episode. To download the whole episode, sign in to Bilibili in Safari with a Premium account and reload.',
       loading: 'Loading video info…', fetching: 'Downloading {0}…', videoStream: 'video', audioStream: 'audio',
       merging: 'Muxing…', done: 'Created {0} ({1})', save: 'Save…', longPress: 'Nothing happened? Long-press here → Download',
       cancel: 'Cancel', cancelled: 'Cancelled', failed: 'Failed: {0}', blocked: 'Blocked by Bilibili. Reload the page and try again',
+      drm: 'The streams of this episode are encrypted and cannot be downloaded', needVip: 'This episode needs a Bilibili Premium account. Sign in to Bilibili in Safari first',
+      stalled: 'The download stalled and the backup addresses did not respond. Try again later',
       large: 'This quality is about {0}. An iPhone may run out of memory and crash near the end. Pick a lower quality or use the single-file option. Continue anyway?',
       keepScreen: 'Keep the screen on while it downloads.',
     },
@@ -52,22 +60,31 @@
   // ---------- B 站接口 ----------
   // 不带签名的 playurl 接口仍然可用，返回的流和带签名的一样，所以这里不做签名。
   // 在视频页里发请求，浏览器会自动带上登录 cookie 和 Referer，登录后能拿到更高画质。
-  async function api(path, params) {
+  // 普通视频的数据在 data 里，番剧（B 站内部叫 pgc）的在 result 里。
+  async function request(path, params, field) {
     const res = await fetch('https://api.bilibili.com' + path + '?' + new URLSearchParams(params).toString(), { credentials: 'include' });
     const data = await res.json();
     if (data.code !== 0) {
-      const err = new Error(data.code === -412 ? t('blocked') : data.message || data.code);
+      const err = new Error(data.code === -412 ? t('blocked') : data.code === -10403 ? t('needVip') : data.message || data.code);
       err.code = data.code;
       throw err;
     }
-    return data.data;
+    return data[field];
   }
+  const api = (path, params) => request(path, params, 'data');
+  const pgc = (path, params) => request(path, params, 'result');
 
+  // 识别页面地址：普通视频 /video/BV…；番剧 /bangumi/play/ep…（某一集）或 ss…（整部）
   function parseId(href) {
-    const match = /\/video\/(BV[0-9A-Za-z]{10}|av\d+)/i.exec(new URL(href).pathname);
-    if (!match) return null;
-    const id = match[1];
-    return { key: id, params: /^bv/i.test(id) ? { bvid: id } : { aid: id.slice(2) } };
+    const path = new URL(href).pathname;
+    let match = /\/video\/(BV[0-9A-Za-z]{10}|av\d+)/i.exec(path);
+    if (match) {
+      const id = match[1];
+      return { kind: 'video', key: id, params: /^bv/i.test(id) ? { bvid: id } : { aid: id.slice(2) } };
+    }
+    if ((match = /\/bangumi\/play\/ep(\d+)/i.exec(path))) return { kind: 'bangumi', key: 'ep' + match[1], epId: Number(match[1]) };
+    if ((match = /\/bangumi\/play\/ss(\d+)/i.exec(path))) return { kind: 'bangumi', key: 'ss' + match[1], seasonId: Number(match[1]) };
+    return null;
   }
 
   const CODEC_RANK = { 7: 0, 12: 1, 13: 2 }; // H.264 → HEVC → AV1：前两种 iPhone 都能直接播放
@@ -75,6 +92,7 @@
   const AUDIO_RATE = { 30216: '64k', 30232: '132k', 30280: '192k' };
   const QUALITY_NAME = { 6: '240P', 16: '360P', 32: '480P', 64: '720P', 74: '720P60', 80: '1080P', 112: '1080P+', 116: '1080P60', 120: '4K', 127: '8K' };
   const codecRank = (v) => (v.codecid in CODEC_RANK ? CODEC_RANK[v.codecid] : 9);
+  const clean = (text) => String(text || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
 
   function splitStreams(dash) {
     // 同一画质可能有多种编码，各留一种最兼容的
@@ -91,20 +109,122 @@
     return { videos: [...videos.values()].sort((a, b) => b.id - a.id), audios: [...audios.values()].sort((a, b) => a.id - b.id) };
   }
 
+  const zipDesc = (info) => {
+    const desc = {};
+    (info.accept_quality || []).forEach((q, i) => { desc[q] = (info.accept_description || [])[i]; });
+    return desc;
+  };
+  // “音画合一”的单文件 MP4，B 站在给低版本网页用
+  const singleFile = (play) => {
+    const file = play && play.durl && play.durl[0];
+    return file ? { url: file.url, quality: play.quality || 0, seconds: (file.length || 0) / 1000 } : null;
+  };
+
+  // 普通视频：分离的音视频流，外加一个单文件（取不到也不影响主流程）
+  async function videoSources(base, seconds) {
+    const [dash, single] = await Promise.all([
+      api('/x/player/playurl', { ...base, fnval: 16, fnver: 0, fourk: 1 }),
+      api('/x/player/playurl', { ...base, platform: 'html5', high_quality: 1, qn: 127 }).catch(() => null),
+    ]);
+    return { dash: dash.dash || {}, desc: zipDesc(dash), single: singleFile(single), seconds, preview: false };
+  }
+
+  // 番剧：没有大会员时，会员剧集只会返回一小段试看（以单文件形式给出）
+  async function bangumiSources(item) {
+    const data = await pgc('/pgc/player/web/v2/playurl', { fnval: 12240, ep_id: item.epId });
+    const info = data.video_info || {};
+    const dash = info.dash || {};
+    const preview = (data.play_check || {}).play_detail === 'PLAY_PREVIEW';
+    let single = singleFile(info);
+    if (!single && (dash.video || []).length) {
+      // 能看完整的一集时，再向旧接口要一个单文件（游客只有 360P）
+      single = await pgc('/pgc/player/web/playurl', { ep_id: item.epId, cid: item.cid, platform: 'html5', high_quality: 1 }).then(singleFile).catch(() => null);
+    }
+    return { dash, desc: zipDesc(info), single, seconds: item.seconds || Math.round((info.timelength || 0) / 1000), preview };
+  }
+
+  // 番剧页面里挂的 UP 主视频：先查它的 cid 和 bvid，再按普通视频取播放地址
+  async function userSources(item) {
+    const video = await api('/x/web-interface/view', { aid: item.aid });
+    const page = (video.pages || [])[0] || {};
+    return videoSources({ ...(video.bvid ? { bvid: video.bvid } : { aid: item.aid }), cid: page.cid }, page.duration || video.duration || 0);
+  }
+
+  // 把两种页面的信息统一成：一组条目（普通视频的各个分 P，或番剧的各集）和取播放地址的方法
+  async function loadInfo(id) {
+    if (id.kind === 'video') {
+      const video = await api('/x/web-interface/view', id.params);
+      const pages = video.pages || [];
+      // playurl 接口只认 bvid，不认 aid
+      const key = video.bvid ? { bvid: video.bvid } : id.params;
+      return {
+        selector: t('part'),
+        items: pages.map((p) => ({ cid: p.cid, seconds: p.duration || 0 })),
+        entries: pages.map((p, i) => [String(i), pages.length > 1 ? `P${i + 1} ${p.part || ''}`.trim() : '']),
+        heading: () => video.title || '',
+        fileBase: (i) => clean(video.title) + (pages.length > 1 ? `-P${i + 1}` : ''),
+        sources: (item) => videoSources({ ...key, cid: item.cid }, item.seconds || video.duration || 0),
+      };
+    }
+    // 番剧：正片在 episodes 里；花絮、预告、短片等分散在各个 section 里
+    const season = await pgc('/pgc/view/web/season', id.epId ? { ep_id: id.epId } : { season_id: id.seasonId });
+    const name = season.season_title || season.title || '';
+    const items = [];
+    const groups = [];
+    const seen = new Set();
+    const collect = (list, groupLabel) => {
+      const entries = [];
+      (list || []).forEach((ep) => {
+        if (!ep || !ep.id || seen.has(ep.id)) return;
+        seen.add(ep.id);
+        const number = String(ep.title || '').trim(), subtitle = String(ep.long_title || '').trim();
+        const label = `${number} ${subtitle}`.trim() + (ep.badge ? ` · ${ep.badge}` : '');
+        entries.push([String(items.length), label]);
+        items.push({
+          heading: `${name} · ${number} ${subtitle}`.trim(),
+          fileBase: `${name} ${/^\d+$/.test(number) ? `第${number}话` : number} ${subtitle}`.trim(),
+          epId: ep.id, cid: ep.cid || 0, aid: !ep.cid && ep.aid ? ep.aid : 0, seconds: Math.round((ep.duration || 0) / 1000),
+        });
+      });
+      if (entries.length) groups.push({ label: groupLabel, items: entries });
+    };
+    collect(season.episodes, t('episodes'));
+    (season.section || []).forEach((section) => collect(section.episodes, section.title || ''));
+    return {
+      selector: t('episode'),
+      items,
+      entries: groups,
+      heading: (i) => items[i].heading,
+      fileBase: (i) => clean(items[i].fileBase),
+      // 个别分区（比如“UP论道”）放的是 UP 主的普通视频，没有番剧流，按普通视频处理
+      sources: (item) => (item.aid ? userSources(item) : bangumiSources(item)),
+    };
+  }
+
   // ---------- 下载 ----------
+  const STALL_TIMEOUT = 20000; // CDN 偶尔会在中途停住不传；这么久没有新数据就换一个地址
+  // 给 promise 加一个“多久没动静就算失败”的限制
+  const within = (promise, ms, message) => {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })]).finally(() => clearTimeout(timer));
+  };
+
   // 返回按顺序到达的数据块，不拼成一整块，省一倍内存
   async function fetchStream(url, backups, signal, onProgress) {
     let lastError;
     for (const target of [url, ...(backups || [])]) {
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      if (signal) { signal.addEventListener('abort', abort); if (signal.aborted) abort(); }
       try {
-        const res = await fetch(target, { credentials: 'omit', referrerPolicy: 'origin', signal }); // 备用 CDN 会检查 Referer
+        const res = await within(fetch(target, { credentials: 'omit', referrerPolicy: 'origin', signal: controller.signal }), STALL_TIMEOUT, t('stalled')); // 备用 CDN 会检查 Referer
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const total = Number(res.headers.get('content-length')) || 0;
         const chunks = [];
         let got = 0;
         const reader = res.body.getReader();
         for (;;) {
-          const { done, value } = await reader.read();
+          const { done, value } = await within(reader.read(), STALL_TIMEOUT, t('stalled'));
           if (done) break;
           chunks.push(value);
           got += value.length;
@@ -112,8 +232,11 @@
         }
         return chunks;
       } catch (err) {
-        if (err.name === 'AbortError') throw err;
-        lastError = err; // 换下一个地址再试
+        if (signal && signal.aborted) throw err; // 用户点了取消
+        lastError = err;
+        controller.abort(); // 超时或出错：断开这条连接，换下一个地址再试
+      } finally {
+        if (signal) signal.removeEventListener('abort', abort);
       }
     }
     throw lastError;
@@ -210,6 +333,7 @@
     const timescale = m.u32(mdhd.body + (m.byte(mdhd.body) ? 20 : 12));
     const stsd = kid(kid(kid(kid(trak, 'mdia'), 'minf'), 'stbl'), 'stsd');
     const entry = stsd ? m.type(stsd.body + 8) : '';
+    if (/^en/.test(entry)) throw new Error(t('drm')); // encv / enca：加密过的流，不处理
 
     const frags = [];
     top.forEach((b, i) => {
@@ -252,7 +376,7 @@
 
   function fileHeader(tracks) {
     const video = tracks.find((x) => x.isVideo);
-    const brands = video ? ['isom', 'iso2', video.entry === 'avc1' ? 'avc1' : video.entry === 'hev1' ? 'hvc1' : 'mp41', 'mp41']
+    const brands = video ? ['isom', 'iso2', video.entry === 'avc1' ? 'avc1' : /^(hev1|hvc1)$/.test(video.entry) ? 'hvc1' : 'mp41', 'mp41']
       : ['M4A ', 'M4A ', 'mp42', 'isom'];
     return box('ftyp', concat([fourcc(brands[0]), words(0x200), ...brands.slice(1).map(fourcc)]));
   }
@@ -308,6 +432,7 @@
     secondary: 'box-sizing:border-box;flex:1;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:8px 6px;white-space:nowrap;'
       + 'border:1px solid #e3e5e7;border-radius:10px;background:#fff;color:#18191c;font:inherit;text-decoration:none;cursor:pointer;',
     hint: 'margin:10px 0 0;font-size:12px;color:#9499a0;',
+    notice: 'margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff1f4;color:#c9375c;font-size:13px;',
     status: 'display:flex;gap:12px;align-items:center;margin-top:12px;font-size:14px;color:#61666d;',
     statusText: 'flex:1;min-width:0;word-break:break-all;',
     cancel: 'box-sizing:border-box;flex:none;min-height:40px;padding:6px 12px;border:1px solid #e3e5e7;border-radius:8px;background:#fff;color:#61666d;font:inherit;cursor:pointer;',
@@ -322,9 +447,16 @@
     return el;
   };
   const show = (el, visible) => { el.hidden = !visible; };
+  // entries 是 [值, 文字] 的列表，或者 { label, items: [[值, 文字], …] } 的分组
   const fill = (select, entries) => {
     select.textContent = '';
-    entries.forEach(([value, text]) => select.append(new Option(text, value)));
+    for (const entry of entries) {
+      if (Array.isArray(entry)) { select.append(new Option(entry[1], entry[0])); continue; }
+      const group = document.createElement('optgroup');
+      group.label = entry.label;
+      entry.items.forEach(([value, text]) => group.append(new Option(text, value)));
+      select.append(group);
+    }
   };
 
   // 界面放在 Shadow DOM 里，B 站自己的样式影响不到它
@@ -345,7 +477,11 @@
   const qualitySelect = element('select', CSS.select);
   const audioSelect = element('select', CSS.select);
   const row = (labelText, control) => { const r = element('div', CSS.row); r.append(element('span', CSS.label, labelText), control); return r; };
-  const partRow = row(t('part'), partSelect);
+  const partLabel = element('span', CSS.label, t('part'));
+  const partRow = element('div', CSS.row);
+  partRow.append(partLabel, partSelect);
+  const qualityRow = row(t('quality'), qualitySelect);
+  const audioRow = row(t('audio'), audioSelect);
   const startBtn = element('button', CSS.primary, t('start'));
   const audioOnlyBtn = element('button', CSS.secondary, t('audioOnly'));
   const singleLink = element('a', CSS.secondary);
@@ -354,6 +490,7 @@
   const tools = element('div', CSS.row);
   tools.append(audioOnlyBtn, singleLink);
   const hint = element('p', CSS.hint, t('singleHint'));
+  const notice = element('p', CSS.notice);
   const statusText = element('span', CSS.statusText);
   const cancelBtn = element('button', CSS.cancel, t('cancel'));
   const status = element('div', CSS.status);
@@ -363,11 +500,11 @@
   progressTrack.append(bar);
   const saveBtn = element('button', CSS.primary, t('save'));
   const longPress = element('a', CSS.link, t('longPress'));
-  panel.append(head, partRow, row(t('quality'), qualitySelect), row(t('audio'), audioSelect), startBtn, tools, hint, status, progressTrack, saveBtn, longPress);
+  panel.append(head, partRow, qualityRow, audioRow, startBtn, tools, hint, notice, status, progressTrack, saveBtn, longPress);
   root.append(fab, panel);
   show(panel, false);
 
-  const state = { id: null, video: null, part: 0, options: null, seconds: 0, job: null, ticket: 0, url: null };
+  const state = { id: null, info: null, part: 0, options: null, seconds: 0, job: null, ticket: 0, url: null };
   const idle = () => { statusText.textContent = t('keepScreen'); show(cancelBtn, false); show(progressTrack, false); [startBtn, audioOnlyBtn].forEach((b) => { b.disabled = false; }); };
   const busy = (text) => {
     statusText.textContent = text;
@@ -387,42 +524,45 @@
 
   async function loadOptions() {
     const ticket = ++state.ticket;
-    const page = state.video.pages[state.part];
+    const item = state.info.items[state.part];
     state.options = null;
     busy(t('loading'));
     show(startBtn, false);
     show(audioOnlyBtn, false);
     show(singleLink, false);
+    show(qualityRow, false);
+    show(audioRow, false);
     show(hint, false);
+    show(notice, false);
     try {
-      const base = { ...state.id.params, cid: page.cid };
-      // 第二个请求取“音画合一”的单文件 MP4，取不到也不影响主流程
-      const [dash, single] = await Promise.all([
-        api('/x/player/playurl', { ...base, fnval: 16, fnver: 0, fourk: 1 }),
-        api('/x/player/playurl', { ...base, platform: 'html5', high_quality: 1, qn: 127 }).catch(() => null),
-      ]);
-      if (ticket !== state.ticket) return; // 用户已经切到了别的分 P
-      state.options = splitStreams(dash.dash || {});
-      state.seconds = page.duration || state.video.duration || 0;
-      const desc = {};
-      (dash.accept_quality || []).forEach((q, i) => { desc[q] = (dash.accept_description || [])[i]; });
+      const sources = await state.info.sources(item);
+      if (ticket !== state.ticket) return; // 用户已经切到了别的分 P / 别的集
+      state.options = splitStreams(sources.dash);
+      state.seconds = sources.seconds || 0;
+      const streamSize = (s) => bytes(s.size || (s.bandwidth * state.seconds) / 8);
       fill(qualitySelect, state.options.videos.map((v) => [
         String(v.id),
-        `${desc[v.id] || v.height + 'P'} · ${CODEC_NAME[v.codecid] || ''} · ${fmt('size', bytes(v.bandwidth * state.seconds / 8))}`,
+        `${sources.desc[v.id] || v.height + 'P'} · ${CODEC_NAME[v.codecid] || ''} · ${fmt('size', streamSize(v))}`,
       ]));
       fill(audioSelect, state.options.audios.map((a) => [String(a.id), `AAC ${AUDIO_RATE[a.id] || Math.round(a.bandwidth / 1000) + 'k'}`]));
+      show(qualityRow, state.options.videos.length > 0);
+      show(audioRow, state.options.audios.length > 0);
       // 默认选 132k：手机上够用，体积也小
       const preferred = state.options.audios.find((a) => a.id === 30232) || state.options.audios[state.options.audios.length - 1];
       if (preferred) audioSelect.value = String(preferred.id);
-      const file = single && single.durl && single.durl[0];
-      show(startBtn, state.options.videos.length > 0 && state.options.audios.length > 0);
-      show(audioOnlyBtn, state.options.audios.length > 0);
-      show(singleLink, !!file);
-      show(hint, !!file);
-      if (file) {
-        singleLink.href = file.url;
-        singleLink.textContent = fmt('single', QUALITY_NAME[single.quality] || single.quality);
+      const hasDash = state.options.videos.length > 0 && state.options.audios.length > 0;
+      // 试看片段只给单文件，不提供合并（它只有几分钟）
+      show(startBtn, hasDash && !sources.preview);
+      show(audioOnlyBtn, state.options.audios.length > 0 && !sources.preview);
+      show(singleLink, !!sources.single);
+      show(hint, !!sources.single && !sources.preview);
+      if (sources.single) {
+        const name = QUALITY_NAME[sources.single.quality] || sources.single.quality;
+        singleLink.href = sources.single.url;
+        singleLink.textContent = sources.preview ? fmt('single', name) + t('previewTag') : fmt('single', name);
       }
+      if (sources.preview) notice.textContent = fmt('preview', Math.max(1, Math.round((sources.single ? sources.single.seconds : 0) / 60)));
+      show(notice, sources.preview);
       idle();
     } catch (err) {
       if (ticket !== state.ticket) return;
@@ -439,14 +579,18 @@
       if (!id) throw new Error(t('noVideo'));
       if (!state.id || state.id.key !== id.key) {
         state.id = id;
-        state.video = await api('/x/web-interface/view', id.params);
+        state.info = await loadInfo(id);
       }
-      const pages = state.video.pages || [];
+      const info = state.info;
+      if (!info.items.length) throw new Error(t('noVideo'));
+      // 番剧按地址里的 ep 定位到当前集；其余按 ?p= 的序号（从 1 开始）
       const wanted = Number(new URLSearchParams(location.search).get('p')) || 1;
-      state.part = Math.min(Math.max(wanted, 1), pages.length) - 1;
-      titleEl.textContent = state.video.title || '';
-      fill(partSelect, pages.map((p, i) => [String(i), pages.length > 1 ? `P${i + 1} ${p.part || ''}`.trim() : '']));
-      show(partRow, pages.length > 1);
+      const current = id.epId ? info.items.findIndex((item) => item.epId === id.epId) : -1;
+      state.part = Math.min(Math.max(current >= 0 ? current : wanted - 1, 0), info.items.length - 1);
+      partLabel.textContent = info.selector;
+      titleEl.textContent = info.heading(state.part);
+      fill(partSelect, info.entries);
+      show(partRow, info.items.length > 1);
       partSelect.value = String(state.part);
       await loadOptions();
     } catch (err) {
@@ -455,9 +599,8 @@
   }
 
   function fileName(audioOnly, video) {
-    const title = String(state.video.title || 'video').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-    const part = state.video.pages.length > 1 ? `-P${state.part + 1}` : '';
-    return audioOnly ? `${title}${part}.m4a` : `${title}${part}-${video.height}p.mp4`;
+    const base = state.info.fileBase(state.part).slice(0, 80);
+    return audioOnly ? `${base}.m4a` : `${base}-${video.height}p.mp4`;
   }
 
   function saveLink(url, name) {
@@ -505,7 +648,8 @@
     const video = options.videos.find((v) => String(v.id) === qualitySelect.value);
     const audio = options.audios.find((a) => String(a.id) === audioSelect.value);
     if (!audio || (!video && !audioOnly)) return null;
-    const estimate = ((audioOnly ? 0 : video.bandwidth) + audio.bandwidth) * state.seconds / 8;
+    const sizeOf = (s) => s.size || (s.bandwidth * state.seconds) / 8;
+    const estimate = audioOnly ? sizeOf(audio) : sizeOf(video) + sizeOf(audio);
     if (estimate > SIZE_LIMIT && !window.confirm(fmt('large', bytes(estimate)))) return null;
 
     const job = { controller: new AbortController() };
@@ -544,7 +688,11 @@
 
   fab.addEventListener('click', open);
   closeBtn.addEventListener('click', () => { show(panel, false); show(fab, true); });
-  partSelect.addEventListener('change', () => { state.part = Number(partSelect.value); loadOptions(); });
+  partSelect.addEventListener('change', () => {
+    state.part = Number(partSelect.value);
+    titleEl.textContent = state.info.heading(state.part);
+    loadOptions();
+  });
   startBtn.addEventListener('click', () => startMux(false));
   audioOnlyBtn.addEventListener('click', () => startMux(true));
   cancelBtn.addEventListener('click', () => {
@@ -558,6 +706,6 @@
   document.body.appendChild(host);
 
   // 留给调试和自动化测试用的入口
-  window.__biliDownloader = { version: '1.0.0', api, parseId, fetchStream, readTrack, mux, open, startMux, state,
-    ui: { fab, panel, qualitySelect, audioSelect, partSelect, startBtn, audioOnlyBtn, singleLink, statusText, saveBtn, longPress } };
+  window.__biliDownloader = { version: '1.1.0', api, pgc, parseId, loadInfo, fetchStream, readTrack, mux, open, startMux, state,
+    ui: { fab, panel, qualitySelect, audioSelect, partSelect, startBtn, audioOnlyBtn, singleLink, notice, statusText, saveBtn, longPress } };
 })();

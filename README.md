@@ -56,7 +56,7 @@ Paste a link and download video or audio. Powered by [yt-dlp](https://github.com
 
 ### iPhone：用户脚本（不需要电脑）
 
-想在 iPhone 上直接下载、不借助电脑，可以用配套的[用户脚本](userscript/bilibili-downloader.user.js)。它是 yt-dlp 里针对 B 站的那一部分的 JavaScript 版本，运行在 Safari 的 B 站页面里：没有服务器，也不是 App。目前只支持 B 站的普通视频（`/video/BV…`），不支持番剧和课程。
+想在 iPhone 上直接下载、不借助电脑，可以用配套的[用户脚本](userscript/bilibili-downloader.user.js)。它是 yt-dlp 里针对 B 站的那一部分的 JavaScript 版本，运行在 Safari 的 B 站页面里：没有服务器，也不是 App。支持 B 站的普通视频（`/video/BV…`）和番剧、影视（`/bangumi/play/ep…`、`ss…`），不支持课程。
 
 **安装**
 
@@ -64,7 +64,7 @@ Paste a link and download video or audio. Powered by [yt-dlp](https://github.com
 2. 在 iPhone 的“设置” → Safari → “扩展”里打开 Userscripts，并允许它访问 `bilibili.com`。
 3. 给 Userscripts 指定一个存放脚本的目录（iCloud 云盘或“我的 iPhone”都行）。
 4. 在该目录中新建文件 `bilibili-downloader.user.js`，把仓库里这个文件的内容完整粘贴进去。
-5. 用 Safari 打开任意 B 站视频页，右下角会出现粉色的“下载”按钮。
+5. 用 Safari 打开任意 B 站视频页或番剧页，右下角会出现粉色的“下载”按钮。
 
 **三种下载方式**
 
@@ -81,6 +81,8 @@ Paste a link and download video or audio. Powered by [yt-dlp](https://github.com
 - 未登录时只有 360P 和 480P；在 Safari 里登录 B 站后可以选 1080P 及以上。
 - 下载期间保持屏幕常亮、不要切换 App，否则 iOS 会暂停页面。
 - 多 P 视频可以在面板里切换分 P。
+- 番剧页面可以在面板里切换剧集，花絮、预告等按分区列出；文件名形如 `凡人修仙传 第1话 标题-480p.mp4`。
+- 番剧的会员剧集：没有大会员时 B 站只给几分钟的试看片段，面板会提示并只提供试看的单文件；登录有大会员的账号后就能下载完整的一集。
 - 电脑上同一个脚本也可以装进 Tampermonkey、Violentmonkey 等脚本扩展。
 
 **已知限制**
@@ -206,7 +208,7 @@ The interface language follows your system by default; switch it in the top-righ
 
 ### iPhone: userscript (no computer needed)
 
-To download on the iPhone itself without a computer, use the companion [userscript](userscript/bilibili-downloader.user.js). It is the Bilibili part of yt-dlp rewritten in JavaScript and runs inside the Bilibili page in Safari: no server and no app. It currently supports regular Bilibili videos only (`/video/BV…`), not premium shows or courses.
+To download on the iPhone itself without a computer, use the companion [userscript](userscript/bilibili-downloader.user.js). It is the Bilibili part of yt-dlp rewritten in JavaScript and runs inside the Bilibili page in Safari: no server and no app. It supports regular Bilibili videos (`/video/BV…`) and bangumi / shows (`/bangumi/play/ep…`, `ss…`), not courses.
 
 **Install**
 
@@ -214,7 +216,7 @@ To download on the iPhone itself without a computer, use the companion [userscri
 2. In iPhone Settings → Safari → Extensions, turn on Userscripts and allow it on `bilibili.com`.
 3. Pick a folder for Userscripts to keep its scripts in (iCloud Drive or On My iPhone both work).
 4. In that folder create a file named `bilibili-downloader.user.js` and paste in the whole contents of that file from this repository.
-5. Open any Bilibili video page in Safari; a pink "下载" (Download) button appears in the bottom-right corner.
+5. Open any Bilibili video or bangumi page in Safari; a pink "下载" (Download) button appears in the bottom-right corner.
 
 **Three ways to download**
 
@@ -231,6 +233,8 @@ After muxing, tap "保存…" (Save) and pick "Save Video" (to Photos) or "Save 
 - Signed out you get 360p and 480p only; sign in to Bilibili in Safari for 1080p and above.
 - Keep the screen on and stay in the page while it downloads, or iOS suspends it.
 - Multi-part videos can be switched inside the panel.
+- On bangumi pages the panel lists every episode, with trailers and extras grouped by section; files are named like `标题 第1话 Episode title-480p.mp4`.
+- Premium episodes of bangumi: without a Premium account Bilibili only serves a few minutes of preview. The panel says so and offers only that preview as a single file; sign in with a Premium account to download the whole episode.
 - On a computer the same script also works in Tampermonkey, Violentmonkey and similar extensions.
 
 **Known limits**
