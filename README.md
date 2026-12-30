@@ -4,9 +4,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-输入网址即可下载视频或音频，基于 [yt-dlp](https://github.com/yt-dlp/yt-dlp)，支持 YouTube、Bilibili、Twitter/X、Vimeo 等 1000+ 网站。提供桌面版和网页版两种界面，中英文双语；网页版可以在安卓（Termux）上运行。另附一个能在 iPhone 的 Safari 里直接运行的 B 站下载用户脚本。
+输入网址即可下载视频或音频，基于 [yt-dlp](https://github.com/yt-dlp/yt-dlp)，支持 YouTube、Bilibili、Twitter/X、Vimeo 等 1000+ 网站。提供桌面版和网页版两种界面，中英文双语；网页版可以在安卓（Termux）上运行。
 
-Paste a link and download video or audio. Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), it works with YouTube, Bilibili, X, Vimeo and 1000+ more sites. It comes as a desktop app and a mobile-friendly web app, in Chinese and English, and the web app runs on Android through Termux. A companion userscript downloads Bilibili videos right inside Safari on an iPhone.
+Paste a link and download video or audio. Powered by [yt-dlp](https://github.com/yt-dlp/yt-dlp), it works with YouTube, Bilibili, X, Vimeo and 1000+ more sites. It comes as a desktop app and a mobile-friendly web app, in Chinese and English, and the web app runs on Android through Termux.
 
 ---
 
@@ -54,44 +54,9 @@ Paste a link and download video or audio. Powered by [yt-dlp](https://github.com
 
   然后在同一 Wi-Fi 下的手机浏览器里打开命令行窗口显示的“局域网访问”地址。出于安全考虑会自动生成一个访问码，地址里已经带上。文件下载到电脑上，在手机页面里点“存到本机”即可取回。
 
-### iPhone：用户脚本（不需要电脑）
+### iPhone / iPad
 
-想在 iPhone 上直接下载、不借助电脑，可以用配套的[用户脚本](userscript/bilibili-downloader.user.js)。它是 yt-dlp 里针对 B 站的那一部分的 JavaScript 版本，运行在 Safari 的 B 站页面里：没有服务器，也不是 App。支持 B 站的普通视频（`/video/BV…`）和番剧、影视（`/bangumi/play/ep…`、`ss…`），不支持课程。
-
-**安装**
-
-1. 在 App Store 安装 **Userscripts**（免费、开源）；其他支持用户脚本的 Safari 扩展也可以。
-2. 在 iPhone 的“设置” → Safari → “扩展”里打开 Userscripts，并允许它访问 `bilibili.com`。
-3. 给 Userscripts 指定一个存放脚本的目录（iCloud 云盘或“我的 iPhone”都行）。
-4. 在该目录中新建文件 `bilibili-downloader.user.js`，把仓库里这个文件的内容完整粘贴进去。
-5. 用 Safari 打开任意 B 站视频页或番剧页，右下角会出现粉色的“下载”按钮。
-
-**三种下载方式**
-
-| 方式 | 画质 | 说明 |
-|---|---|---|
-| 单文件 | 最高 720P | 在新标签页打开 B 站自带的 MP4，点“分享 → 存储到文件”保存。几乎不占内存，最稳妥 |
-| 下载 MP4（合并音画） | 登录后 1080P 及以上 | 把视频流和音频流下载后合并成一个文件，不转码。全程在内存里进行，视频越大越容易让 Safari 闪退；超过约 300 MB 会先提醒 |
-| 仅音频 | AAC | 保存为 m4a |
-
-合并完成后点“保存…”，在系统分享面板里选“存储视频”（存进“照片”App）或“存储到文件”。如果没有弹出分享面板，长按下方的链接选“下载”。
-
-**使用提示**
-
-- 未登录时只有 360P 和 480P；在 Safari 里登录 B 站后可以选 1080P 及以上。
-- 下载期间保持屏幕常亮、不要切换 App，否则 iOS 会暂停页面。
-- 多 P 视频可以在面板里切换分 P。
-- 番剧页面可以在面板里切换剧集，花絮、预告等按分区列出；文件名形如 `凡人修仙传 第1话 标题-480p.mp4`。
-- 番剧的会员剧集：没有大会员时 B 站只给几分钟的试看片段，面板会提示并只提供试看的单文件；登录有大会员的账号后就能下载完整的一集。
-- 电脑上同一个脚本也可以装进 Tampermonkey、Violentmonkey 等脚本扩展。
-
-**已知限制**
-
-- 脚本只在桌面版 Chrome 的 B 站页面上做过端到端测试，**没有在真机 iPhone 上验证过**。遇到问题欢迎提 issue。
-
-### iPhone / iPad（遥控电脑）
-
-桌面版和网页版无法在 iPhone 上运行，但可以用 iPhone 遥控电脑，并把文件存回手机：
+下载器本身无法在 iPhone 上运行，但可以用 iPhone 遥控电脑，并把文件存回手机：
 
 1. 在电脑上运行 `python downloader/server.py --lan`。Windows 弹出防火墙提示时请选择**允许**，否则手机连不上。
 2. 让 iPhone 连上和电脑同一个 Wi-Fi，用 **Safari** 打开命令行里显示的“局域网访问”地址（已经带着访问码）。地址很长，可以用微信、QQ 之类发到手机上再点开。
@@ -206,44 +171,9 @@ The interface language follows your system by default; switch it in the top-righ
 
   then open the "LAN" address printed in the terminal from a phone on the same Wi-Fi. An access code is generated automatically and is already part of the address. Files land on the computer; tap "Save to this device" to copy one to your phone.
 
-### iPhone: userscript (no computer needed)
+### iPhone / iPad
 
-To download on the iPhone itself without a computer, use the companion [userscript](userscript/bilibili-downloader.user.js). It is the Bilibili part of yt-dlp rewritten in JavaScript and runs inside the Bilibili page in Safari: no server and no app. It supports regular Bilibili videos (`/video/BV…`) and bangumi / shows (`/bangumi/play/ep…`, `ss…`), not courses.
-
-**Install**
-
-1. Install **Userscripts** from the App Store (free and open source); any other Safari extension that runs userscripts also works.
-2. In iPhone Settings → Safari → Extensions, turn on Userscripts and allow it on `bilibili.com`.
-3. Pick a folder for Userscripts to keep its scripts in (iCloud Drive or On My iPhone both work).
-4. In that folder create a file named `bilibili-downloader.user.js` and paste in the whole contents of that file from this repository.
-5. Open any Bilibili video or bangumi page in Safari; a pink "下载" (Download) button appears in the bottom-right corner.
-
-**Three ways to download**
-
-| Way | Quality | Notes |
-|---|---|---|
-| 单文件 (single file) | up to 720p | Opens Bilibili's own MP4 in a new tab; use "Share → Save to Files". Uses almost no memory, the most reliable option |
-| 下载 MP4 (muxed) | 1080p and above when signed in | Downloads the video and audio streams and joins them into one file without re-encoding. Everything is held in memory, so long videos may crash Safari; you are warned above roughly 300 MB |
-| 仅音频 (audio only) | AAC | Saved as m4a |
-
-After muxing, tap "保存…" (Save) and pick "Save Video" (to Photos) or "Save to Files" in the share sheet. If no share sheet appears, long-press the link below and choose Download.
-
-**Tips**
-
-- Signed out you get 360p and 480p only; sign in to Bilibili in Safari for 1080p and above.
-- Keep the screen on and stay in the page while it downloads, or iOS suspends it.
-- Multi-part videos can be switched inside the panel.
-- On bangumi pages the panel lists every episode, with trailers and extras grouped by section; files are named like `标题 第1话 Episode title-480p.mp4`.
-- Premium episodes of bangumi: without a Premium account Bilibili only serves a few minutes of preview. The panel says so and offers only that preview as a single file; sign in with a Premium account to download the whole episode.
-- On a computer the same script also works in Tampermonkey, Violentmonkey and similar extensions.
-
-**Known limits**
-
-- It was tested end to end on the desktop Chrome version of the Bilibili page only, **not on a real iPhone**. Please open an issue if something goes wrong.
-
-### iPhone / iPad (remote control)
-
-The desktop and web apps cannot run on an iPhone, but the iPhone can control a computer and save files back to the phone:
+The downloader itself cannot run on an iPhone, but the iPhone can control a computer and save files back to the phone:
 
 1. On the computer run `python downloader/server.py --lan`. If Windows shows a firewall prompt, choose **Allow**, otherwise the phone cannot connect.
 2. Connect the iPhone to the same Wi-Fi and open the "LAN" address printed in the terminal (it already contains the access code) in **Safari**. The address is long; send it to the phone in a chat app and tap it there.
